@@ -1,0 +1,16 @@
+﻿@inherits Umbraco.Cms.Web.Common.Views.UmbracoViewPage
+@{
+    Layout = "muniLayout.cshtml";
+}
+<h1>@Model.Name</h1>
+<p class="muted">@Model.Value("intro")</p>
+
+@* הילדים בעץ התוכן הם עמודי השירות. עורך שמוסיף עמוד שירות ב-Backoffice יראה אותו כאן מיד. *@
+@foreach (var service in Model.Children())
+{
+    <article class="card">
+        <h2 style="margin-top:0"><a href="@service.Url()">@service.Name</a></h2>
+        <p>@service.Value("description")</p>
+        <p class="muted">זמן טיפול: עד @service.Value("slaDays") ימים</p>
+    </article>
+}

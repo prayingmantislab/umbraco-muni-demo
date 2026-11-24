@@ -1,0 +1,47 @@
+﻿@inherits Umbraco.Cms.Web.Common.Views.UmbracoViewPage
+@using Umbraco.Cms.Core.Models.Blocks
+@{
+    Layout = "muniLayout.cshtml";
+    // Block List: העורך ברשות בוחר אילו בלוקים יופיעו ובאיזה סדר. כאן רק מציגים לפי סוג הבלוק.
+    var blocks = Model.Value<BlockListModel>("content");
+    var links = blocks?.Where(b => b.Content.ContentType.Alias == "quickLinkBlock").ToList() ?? [];
+}
+<style>
+    .alert { background: var(--alert-bg); border-inline-start: 6px solid var(--alert); color: var(--alert); padding: 1rem; border-radius: 6px; margin-bottom: 1rem; font-weight: 600; }
+    .hero { background: linear-gradient(135deg, #0b4f8a, #1c7cc7); color: #fff; border-radius: 10px; padding: 2rem; margin-bottom: 1rem; }
+    .hero h1 { margin: 0 0 .5rem; }
+    .links { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 1rem; padding: 0; list-style: none; }
+    .links a { display: block; background: #fff; border: 1px solid var(--border); border-radius: 8px; padding: 1rem; font-weight: 600; text-decoration: none; }
+    .links a:hover { border-color: var(--brand); }
+</style>
+
+@if (blocks is not null)
+{
+    foreach (var block in blocks)
+    {
+        var c = block.Content;
+        switch (c.ContentType.Alias)
+        {
+            case "alertBlock":
+                <p class="alert" role="alert"><span aria-hidden="true">⚠ </span>@c.Value("message")</p>
+                break;
+            case "heroBlock":
+                <section class="hero">
+                    <h1>@c.Value("title")</h1>
+                    <p>@c.Value("text")</p>
+                </section>
+                break;
+        }
+    }
+}
+
+@if (links.Count > 0)
+{
+    <h2>קישורים מהירים</h2>
+    <ul class="links">
+        @foreach (var l in links)
+        {
+            <li><a href="@l.Content.Value("url")">@l.Content.Value("label")</a></li>
+        }
+    </ul>
+}
