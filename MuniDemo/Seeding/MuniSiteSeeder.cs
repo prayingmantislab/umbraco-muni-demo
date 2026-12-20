@@ -48,9 +48,48 @@ public class MuniSiteSeeder : INotificationAsyncHandler<UmbracoApplicationStarte
 
     public async Task HandleAsync(UmbracoApplicationStartedNotification notification, CancellationToken ct)
     {
-        if (_runtime.Level != RuntimeLevel.Run || _contentTypes.Get("homePage") is not null)
+        if (_runtime.Level != RuntimeLevel.Run)
             return;
 
+        // בנייה ראשונית: רק כשהמסד ריק.
+        if (_contentTypes.Get("homePage") is null)
+            await SeedSiteAsync();
+
+        // שדרוגים: רצים בכל עלייה, וכל אחד בודק בעצמו אם כבר בוצע.
+        // ככה אתר קיים (עם תוכן שעורכים כבר שינו) מקבל את השינוי בלי למחוק את המסד.
+        await AddRequiredDocumentsAsync();
+        ReplacePlaceholderFormUrl();
+    }
+
+    // טופס דמו סטטי שנמצא ב-wwwroot/forms/demo.html, כדי שכפתור "הגשת בקשה" לא יוביל ל-404.
+    private const string DemoFormUrl = "/forms/demo.html";
+
+    /// <summary>
+    /// שדרוג 2: גרסה קודמת של ה-Seeder שמה בכל עמוד שירות כתובת example.com שמחזירה 404.
+    /// מחליפים רק את הערך הזה בדיוק, כך שכתובת שעורך הזין נשארת כמו שהיא.
+    /// </summary>
+    private void ReplacePlaceholderFormUrl()
+    {
+        const string oldUrl = "https://example.com/forms/demo";
+        var service = _contentTypes.Get("servicePage");
+        if (service is null)
+            return;
+
+        foreach (var page in _content.GetPagedOfType(service.Id, 0, 500, out _, filter: null!))
+        {
+            if (page.GetValue<string>("formUrl") != oldUrl)
+                continue;
+
+            page.SetValue("formUrl", DemoFormUrl);
+            if (page.Published)
+                Publish(page);
+            else
+                _content.Save(page);
+        }
+    }
+
+    private async Task SeedSiteAsync()
+    {
         _logger.LogWarning("Seeding municipality demo site");
 
         // ---------- 1. סוגי נתונים (Data Types) מובנים ----------
@@ -69,7 +108,6 @@ public class MuniSiteSeeder : INotificationAsyncHandler<UmbracoApplicationStarte
 
         // ---------- 3. Block List: זה החלק שהכי דומה ל-Wix ----------
         var blocks = await CreateBlockList("דף בית - בלוקים", hero, alert, link);
-
         // ---------- 4. תבניות Razor ----------
         // תבנית האב (Layout) חייבת להירשם ראשונה, כי שאר התבניות יורשות ממנה.
         await CreateTemplate("תבנית בסיס", "muniLayout");
@@ -118,13 +156,55 @@ public class MuniSiteSeeder : INotificationAsyncHandler<UmbracoApplicationStarte
         _logger.LogWarning("Municipality demo site seeded");
     }
 
+    /// <summary>
+    /// שדרוג 1: שדה "מסמכים נדרשים" בעמוד שירות.
+    /// Textarea רגיל, מסמך אחד בכל שורה; ה-View מפצל לשורות ומציג רשימה.
+    /// </summary>
+    private async Task AddRequiredDocumentsAsync()
+    {
+        const string alias = "requiredDocuments";
+        var service = _contentTypes.Get("servicePage");
+        if (service is null || service.PropertyTypeExists(alias))
+            return; // אין עמוד שירות, או שהשדרוג כבר רץ
+
+        _logger.LogWarning("Adding {Alias} to servicePage", alias);
+
+        // שינוי הסכמה: הוספת Property Type לקבוצה "content" הקיימת (אותה קבוצה שבה נמצאים שאר השדות).
+        var textarea = await DataType(Constants.DataTypes.Guids.TextareaGuid);
+        service.AddPropertyType(new PropertyType(_strings, textarea, alias) { Name = "מסמכים נדרשים" }, "content", "תוכן");
+        var result = await _contentTypes.UpdateAsync(service, User);
+        if (!result.Success)
+            throw new InvalidOperationException($"Updating servicePage failed: {result.Result}");
+
+        // מילוי ערכים לדוגמה. דורסים רק שדה ריק, ומפרסמים רק עמוד שכבר היה מפורסם,
+        // כדי לא לפרסם בטעות טיוטה שעורך עובד עליה.
+        var samples = new Dictionary<string, string>
+        {
+            ["הנחה בארנונה"] = "תעודת זהות כולל ספח\nאישורי הכנסה של 3 החודשים האחרונים\nאישור זכאות (נכות, גיל או מצב משפחתי)",
+            ["תו חניה לתושב"] = "תעודת זהות עם כתובת בעיר\nרישיון רכב על שם התושב או בן/בת הזוג",
+        };
+        var pages = _content.GetPagedOfType(service.Id, 0, 500, out _, filter: null!);
+        foreach (var page in pages)
+        {
+            if (page.Name is null || !samples.TryGetValue(page.Name, out var docs)
+                || !string.IsNullOrWhiteSpace(page.GetValue<string>(alias)))
+                continue;
+
+            page.SetValue(alias, docs);
+            if (page.Published)
+                Publish(page);
+            else
+                _content.Save(page);
+        }
+    }
+
     private void AddService(IContent parent, string name, string description, int slaDays, bool requiresLogin)
     {
         var node = _content.Create(name, parent, "servicePage");
         node.SetValue("description", description);
         node.SetValue("slaDays", slaDays);
         node.SetValue("requiresLogin", requiresLogin);
-        node.SetValue("formUrl", "https://example.com/forms/demo");
+        node.SetValue("formUrl", DemoFormUrl);
         Publish(node);
     }
 

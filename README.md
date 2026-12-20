@@ -30,6 +30,7 @@ dotnet run --urls "https://localhost:5443;http://localhost:5080"
 1. ב-Backoffice: להוסיף לדף הבית בלוק "הודעה דחופה" חדש, לפרסם, ולראות אותו באתר.
 2. ב-Backoffice: להוסיף עמוד שירות רביעי (למשל "רישוי עסקים") ולראות שהוא מופיע ברשימה בלי שינוי קוד.
 3. בקוד: להוסיף ל-`servicePage` שדה "מסמכים נדרשים" ולהציג אותו ב-`Views/servicePage.cshtml`.
+   **פתור כשיעור מלא:** [docs/lesson-01-required-documents.md](docs/lesson-01-required-documents.md)
 4. בקוד: בלוק חדש "שאלות נפוצות" (שאלה + תשובה) ותצוגה שלו ב-`homePage.cshtml`.
 5. API: לשלוף את כל עמודי השירות:
    `/umbraco/delivery/api/v2/content?filter=contentType:servicePage`
