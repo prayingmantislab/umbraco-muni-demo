@@ -35,6 +35,9 @@ dotnet run --urls "https://localhost:5443;http://localhost:5080"
 5. API: לשלוף את כל עמודי השירות:
    `/umbraco/delivery/api/v2/content?filter=contentType:servicePage`
 
+## מערכי שיעור
+- [שבוע 1: יסודות Umbraco](lessons/week-01/README.md): ארבעה מפגשים מעשיים, שאלות בדיקה ומפתח תשובות.
+
 ## הערות
 - בפרויקט אמיתי סוגי המסמכים נבנים בדרך כלל ב-Backoffice ומסונכרנים בין סביבות (למשל עם uSync), ולא בקוד כמו כאן.
 - ריבוי רשויות (multi-site): אפשר עץ תוכן נפרד לכל רשות עם דומיין משלה (Culture and Hostnames), והרשאות עורכים לפי צומת.
